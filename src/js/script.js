@@ -6,6 +6,9 @@ let tasks = [];
 let editingId = null;
 let currentFilter = "all";
 let searchQuery = "";
+const STORAGE_KEY = "taskflow-tasks";
+let lastAddedId = null;
+let lastCompletedId = null;
 
 // =========================
 // 2. DOM Elements
@@ -47,6 +50,8 @@ function addTask(event) {
   };
 
      tasks.unshift(newTask);
+     lastAddedId = newTask.id;
+     saveToLocalStorage();
 
     renderTasks();
 
@@ -78,6 +83,36 @@ function getToday() {
     return year + "-" + month + "-" + day;
 }
 
+// =========================
+// 4b. Local Storage
+// =========================
+
+function saveToLocalStorage() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    } catch (error) {
+        console.error("Could not save tasks:", error);
+    }
+}
+
+function loadFromLocalStorage() {
+    try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+
+        if (saved) {
+            const parsed = JSON.parse(saved);
+
+            // Only accept real arrays (protects against broken data)
+            if (Array.isArray(parsed)) {
+                tasks = parsed;
+            }
+        }
+    } catch (error) {
+        console.error("Could not load tasks:", error);
+        tasks = [];
+    }
+}
+
 
 // =========================
 // 5. Render
@@ -97,12 +132,20 @@ function createTaskElement(task) {
     if (task.completed) {
         li.classList.add("completed");
     }
+        if (task.id === lastAddedId) {
+        li.classList.add("task-enter");
+    }
+
+    if (task.id === lastCompletedId) {
+        li.classList.add("just-completed");
+    }
 
     // Checkbox
     const checkbox = document.createElement("input");
     checkbox.type = "checkbox";
     checkbox.className = "task-check";
     checkbox.checked = task.completed;
+        checkbox.setAttribute("aria-label", "Mark task as completed");
 
     // Text + category + date
     const info = document.createElement("div");
@@ -260,6 +303,9 @@ function renderTasks() {
     }).length;
 
     taskCount.textContent = activeCount + (activeCount === 1 ? " task left" : " tasks left");
+        // Animation memory is used once, then cleared
+    lastAddedId = null;
+    lastCompletedId = null;
 }
 
 taskForm.addEventListener("submit", addTask);
@@ -274,16 +320,28 @@ function toggleTask(id) {
     });
 
     task.completed = !task.completed;
+    if(task.completed){
+        lastCompletedId = id;
+    }
 
+    saveToLocalStorage();
     renderTasks();
 }
 
-function deleteTask(id) {
-    tasks = tasks.filter(function (item) {
-        return item.id !== id;
-    });
+function deleteTask(id, taskItem) {
 
-    renderTasks();
+    // Start the fade-out animation
+    taskItem.classList.add("removing");
+
+    // Wait for the animation (250ms), then remove the data
+    setTimeout(function () {
+        tasks = tasks.filter(function (item) {
+            return item.id !== id;
+        });
+
+        saveToLocalStorage();
+        renderTasks();
+    }, 250);
 }
 
 function startEdit(id) {
@@ -300,6 +358,8 @@ function startEdit(id) {
 
 function cancelEdit() {
     editingId = null;
+
+    saveToLocalStorage();
     renderTasks();
 }
 
@@ -322,6 +382,7 @@ function saveEdit(id, taskItem) {
     task.dueDate = taskItem.querySelector(".edit-date").value;
 
     editingId = null;
+    saveToLocalStorage();
     renderTasks();
 }
 
@@ -343,7 +404,7 @@ taskList.addEventListener("click", function (event) {
 
     if (target.classList.contains("delete-btn")) {
         if (confirm("Delete this task?")) {
-            deleteTask(id);
+            deleteTask(id, taskItem);
         }
     }
 
@@ -404,5 +465,8 @@ searchInput.addEventListener("input", function () {
     searchQuery = searchInput.value.trim();
     renderTasks();
 });
+
+loadFromLocalStorage();
+
 
 renderTasks();
