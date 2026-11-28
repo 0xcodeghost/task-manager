@@ -103,8 +103,13 @@ function loadFromLocalStorage() {
             const parsed = JSON.parse(saved);
 
             // Only accept real arrays (protects against broken data)
-            if (Array.isArray(parsed)) {
-                tasks = parsed;
+                        if (Array.isArray(parsed)) {
+                tasks = parsed.filter(function (item) {
+                    return item
+                        && typeof item.id === "number"
+                        && typeof item.text === "string"
+                        && typeof item.category === "string";
+                });
             }
         }
     } catch (error) {
