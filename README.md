@@ -2,7 +2,7 @@
 
 A responsive task manager built with vanilla JavaScript. Create, edit, complete and delete tasks, organise them by category and due date, filter and search them, and keep everything saved in the browser with localStorage. No backend required.
 
-**Live demo:** https://YOUR-VERCEL-LINK.vercel.app
+**Live demo:** https://task-manager-henna-two.vercel.app/
 
 ![TaskFlow screenshot](screenshots/app.png)
 
